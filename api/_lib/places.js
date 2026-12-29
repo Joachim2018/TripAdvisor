@@ -1,6 +1,7 @@
 const { byId } = require('./common');
 
-const TYPES = 'country,region,subregion,county,municipality,locality,place,major_landform';
+const TYPES = 'country,region,subregion,county,municipality,locality,place';
+const FILLER = new Set(['mount', 'mt', 'lake', 'river', 'the', 'of']);
 const LABELS = {
   country: 'Country', region: 'Region', subregion: 'Region', county: 'County',
   municipality: 'City or town', locality: 'Locality', place: 'Place', major_landform: 'Landmark',
@@ -34,9 +35,28 @@ async function geocode(path, params = {}) {
   return (await r.json()).features || [];
 }
 
+// Drops fuzzy matches that don't mention the search words (unless nothing does,
+// e.g. a misspelling) and keeps one entry per name and country.
+function tidy(query, places, max = 6) {
+  const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const words = plain(query).split(/[\s,]+/).filter((w) => w && !FILLER.has(w));
+  const relevant = places.filter((p) => words.every((w) => plain(p.description).includes(w)));
+  const unique = new Map();
+  for (const p of relevant.length ? relevant : places) {
+    const key = plain(`${p.name}|${p.country}`);
+    if (!unique.has(key)) unique.set(key, p);
+  }
+  return [...unique.values()].slice(0, max);
+}
+
 async function search(query) {
-  const features = await geocode(query, { limit: '6', types: TYPES, autocomplete: 'false' });
-  return features.map(toDestination).filter(Boolean);
+  const params = { limit: '10', autocomplete: 'false' };
+  // Mountains, lakes and the like are a separate MapTiler index, so ask for them separately.
+  const [landforms, areas] = await Promise.all([
+    geocode(query, { ...params, types: 'major_landform' }).catch(() => []),
+    geocode(query, { ...params, types: TYPES }),
+  ]);
+  return tidy(query, [...landforms, ...areas].map(toDestination).filter(Boolean));
 }
 
 // A curated destination, or a real place looked up on MapTiler by its id.
@@ -47,4 +67,4 @@ async function resolve(id) {
   return toDestination(feature);
 }
 
-module.exports = { search, resolve, toDestination };
+module.exports = { search, resolve, toDestination, tidy };

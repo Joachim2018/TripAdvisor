@@ -29,3 +29,12 @@ test('turns a MapTiler feature into a destination', () => {
 test('a country is its own country', () => {
   assert.strictEqual(toDestination({ id: 'country.2', text: 'Kenya', center: [37, 0] }).photoQuery, 'Kenya');
 });
+
+const { tidy } = require('../api/_lib/places');
+
+test('search drops duplicates and unrelated matches', () => {
+  const p = (name, country) => ({ name, country, description: `${name}, ${country}` });
+  const out = tidy('mount kilimanjaro', [p('Mount', 'United Kingdom'), p('Kilimanjaro', 'Tanzania'), p('Kilimanjaro', 'Tanzania')]);
+  assert.deepStrictEqual(out.map((x) => x.name), ['Kilimanjaro']);
+  assert.strictEqual(tidy('nairobbi', [p('Nairobi', 'Kenya')]).length, 1);
+});
