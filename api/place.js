@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   try {
     // Reverse geocode our coordinates, so the answer can't drift to a namesake elsewhere.
     const url = `https://api.maptiler.com/geocoding/${dest.lon},${dest.lat}.json?` +
-      new URLSearchParams({ key, language: 'en' });
+      new URLSearchParams({ key, language: 'en', types: 'municipality,county,subregion,region' });
     const r = await fetch(url);
     if (!r.ok) return fail(res, 502, `MapTiler returned ${r.status}`);
     const features = (await r.json()).features || [];
