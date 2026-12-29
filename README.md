@@ -1,4 +1,4 @@
-# TripAdvisor (site name: Roamboard)
+# Roamboard
 
 A card-based tourist website in HTML, CSS and JavaScript. Not affiliated with Tripadvisor LLC.
 
