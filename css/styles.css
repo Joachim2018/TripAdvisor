@@ -22,7 +22,7 @@ button { font: inherit; cursor: pointer; border-radius: 999px; border: 2px solid
 button[aria-pressed=true] { background: var(--charcoal); border-color: var(--charcoal); color: #fff; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--sandy); outline-offset: 2px; }
 .cards { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.card { display: flex; flex-direction: column; background: var(--card); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 12px rgb(38 70 83 / .12); }
+.card { border: 0; display: flex; flex-direction: column; background: var(--card); border-radius: 14px; overflow: hidden; box-shadow: 0 2px 12px rgb(38 70 83 / .12); }
 .photo { margin: 0; aspect-ratio: 3 / 2; background: linear-gradient(135deg, var(--teal), var(--saffron)); position: relative; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo figcaption { position: absolute; right: 0; bottom: 0; background: rgb(0 0 0 / .6); font-size: .72rem; padding: .1rem .5rem; }
@@ -47,3 +47,15 @@ footer { text-align: center; padding: 1.5rem 1rem; font-size: .85rem; }
 footer a { color: var(--charcoal); }
 .results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
 #results { margin-bottom: 2.5rem; }
+
+/* Slider. The global button styles must not reach Bootstrap's controls. */
+#slider .carousel-item { height: clamp(260px, 55vh, 480px); background: var(--charcoal); }
+#slider .carousel-item img { height: 100%; object-fit: cover; }
+#slider .carousel-item::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgb(38 70 83 / .85)); pointer-events: none; }
+#slider .carousel-caption { z-index: 1; bottom: 2.25rem; }
+#slider .carousel-caption h2 { font-size: clamp(1.5rem, 5vw, 2.75rem); }
+#slider .slide-button { background: var(--coral); border-color: var(--coral); color: #fff; }
+#slider .credit { position: absolute; z-index: 1; top: 0; right: 0; background: rgb(0 0 0 / .6); color: #fff; font-size: .72rem; padding: .1rem .5rem; }
+#slider .carousel-control-prev, #slider .carousel-control-next { border: 0; padding: 0; border-radius: 0; width: 10%; z-index: 2; }
+#slider .carousel-indicators { z-index: 2; margin-bottom: .75rem; }
+#slider .carousel-indicators button { border: 0; border-radius: 0; padding: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; background-color: #fff; }

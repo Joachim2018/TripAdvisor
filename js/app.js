@@ -245,6 +245,8 @@ async function searchWorld(event) {
   applyFilters();
   $('#results').hidden = false;
   $('#results-title').textContent = `Results for “${query}”`;
+  $('#results-title').className = '';
+  reveal($('#results-title'));
   $('#results-note').textContent = 'Searching…';
   try {
     const { places } = await getJSON(`/api/search?q=${encodeURIComponent(query)}`);
@@ -256,6 +258,7 @@ async function searchWorld(event) {
       resultCards.set(dest.id, card);
       $('#result-cards').append(card);
       loadCardPhoto(dest, card);
+      reveal(card.querySelector('.body'));
     }
     $('#results-note').textContent = resultCards.size ? '' : 'No places found. Check the spelling and try again.';
     renderLikes();
@@ -263,6 +266,53 @@ async function searchWorld(event) {
   } catch {
     if (mine === searchNumber) $('#results-note').textContent = 'Search is unavailable right now. Please try again.';
   }
+}
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// Animate text the first time it scrolls into view.
+const revealer = 'IntersectionObserver' in window && new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    target.classList.add('animate__animated', 'animate__fadeInUp');
+    revealer.unobserve(target);
+  }
+});
+function reveal(node) {
+  if (revealer) revealer.observe(node);
+}
+
+async function buildSlider() {
+  if (!window.bootstrap) return;
+  const picks = ['murchison', 'capetown', 'santorini', 'kyoto', 'machupicchu']
+    .map((id) => state.destinations.find((d) => d.id === id))
+    .filter(Boolean);
+  const loaded = await Promise.all(picks.map(async (dest) => {
+    try { return { dest, photo: (await photosFor(dest.id))[0] }; } catch { return { dest }; }
+  }));
+  const slides = loaded.filter((s) => s.photo);
+  if (!slides.length) return;
+
+  const slider = $('#slider');
+  slides.forEach(({ dest, photo }, i) => {
+    const explore = el('button', { type: 'button', className: 'slide-button animate__animated animate__fadeInUp animate__delay-1s', textContent: `Explore ${dest.name}` });
+    explore.addEventListener('click', () => openDetails(dest));
+    slider.querySelector('.carousel-inner').append(
+      el('div', { className: `carousel-item${i ? '' : ' active'}` },
+        el('img', { src: photo.src.replace(/&h=\d+&w=\d+/, '&w=1600'), alt: photo.alt, className: 'd-block w-100' }),
+        el('div', { className: 'carousel-caption' },
+          el('h2', { className: 'animate__animated animate__fadeInDown', textContent: dest.name }),
+          el('p', { className: 'animate__animated animate__fadeIn animate__delay-1s', textContent: dest.description }),
+          explore),
+        el('a', { className: 'credit', href: photo.link, target: '_blank', rel: 'noopener', textContent: `${photo.photographer} / Pexels` })));
+    const dot = el('button', { type: 'button', className: i ? '' : 'active' });
+    dot.dataset.bsTarget = '#slider';
+    dot.dataset.bsSlideTo = i;
+    dot.setAttribute('aria-label', `Slide ${i + 1}: ${dest.name}`);
+    slider.querySelector('.carousel-indicators').append(dot);
+  });
+  slider.hidden = false;
+  new bootstrap.Carousel(slider, reducedMotion.matches ? { interval: false } : { interval: 5000, ride: 'carousel' });
 }
 
 async function init() {
@@ -277,7 +327,10 @@ async function init() {
     cards.set(dest.id, card);
     $('#cards').append(card);
     loadCardPhoto(dest, card);
+    reveal(card.querySelector('.body'));
   }
+  document.querySelectorAll('.reveal').forEach(reveal);
+  buildSlider();
   buildFilters();
   renderLikes();
   $('#search').addEventListener('input', (e) => {
