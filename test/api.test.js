@@ -38,3 +38,11 @@ test('search drops duplicates and unrelated matches', () => {
   assert.deepStrictEqual(out.map((x) => x.name), ['Kilimanjaro']);
   assert.strictEqual(tidy('nairobbi', [p('Nairobi', 'Kenya')]).length, 1);
 });
+
+test('exact countries outrank same-named landmarks, and id lookups get a country', () => {
+  const p = (id, name, description) => ({ id, name, country: description, description });
+  const out = tidy('japan', [p('major_landform.1', 'Japan', 'Japan, Sweden'), p('country.1', 'Japan', 'Japan')]);
+  assert.strictEqual(out[0].id, 'country.1');
+  const d = toDestination({ id: 'county.1', text: 'Kilimanjaro', center: [37, -3], properties: { country_code: 'tz' } });
+  assert.strictEqual(d.country, 'Tanzania');
+});
