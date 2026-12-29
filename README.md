@@ -10,6 +10,10 @@ A card-based tourist website in HTML, CSS and JavaScript. Not affiliated with Tr
 
 API keys are only read by the functions in `api/`, from environment variables (see `.env.example`).
 
+## Search
+
+Type any place and press Search. MapTiler finds it, Pexels supplies photos, and it gets the same card, map, terrain chart and like button as the featured destinations.
+
 ## Run
 
 ```

@@ -15,7 +15,8 @@ body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: var(--charcoal);
 .hero h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.25rem); }
 main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem; }
 .controls { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem; }
-input[type=search] { flex: 1 1 240px; padding: .65rem .9rem; border: 2px solid var(--teal); border-radius: 8px; font: inherit; }
+#search-form { flex: 1 1 280px; display: flex; gap: .4rem; }
+input[type=search] { flex: 1; min-width: 0; padding: .65rem .9rem; border: 2px solid var(--teal); border-radius: 8px; font: inherit; }
 .filters { display: flex; flex-wrap: wrap; gap: .4rem; }
 button { font: inherit; cursor: pointer; border-radius: 999px; border: 2px solid var(--teal); background: transparent; color: var(--charcoal); padding: .35rem .9rem; }
 button[aria-pressed=true] { background: var(--charcoal); border-color: var(--charcoal); color: #fff; }
@@ -44,3 +45,5 @@ dialog::backdrop { background: rgb(38 70 83 / .7); }
 .map { height: 300px; border-radius: 12px; }
 footer { text-align: center; padding: 1.5rem 1rem; font-size: .85rem; }
 footer a { color: var(--charcoal); }
+.results-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+#results { margin-bottom: 2.5rem; }

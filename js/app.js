@@ -2,6 +2,8 @@ const $ = (selector) => document.querySelector(selector);
 
 const state = { destinations: [], likes: {}, category: 'All', query: '' };
 const cards = new Map();
+const resultCards = new Map();
+let searchNumber = 0;
 let likesChart, terrainChart, map, marker, openId;
 
 // Per-browser memory of what this visitor liked.
@@ -22,7 +24,7 @@ async function getJSON(url, options) {
 const photoRequests = new Map();
 function photosFor(id) {
   if (!photoRequests.has(id)) {
-    const request = getJSON(`/api/photos?id=${id}`).then((d) => d.photos);
+    const request = getJSON(`/api/photos?id=${encodeURIComponent(id)}`).then((d) => d.photos);
     request.catch(() => photoRequests.delete(id));
     photoRequests.set(id, request);
   }
@@ -46,7 +48,7 @@ function buildCard(dest) {
     el('div', { className: 'body' },
       el('span', { className: 'tag', textContent: dest.category }),
       el('h2', { textContent: dest.name }),
-      el('p', { className: 'muted', textContent: `${dest.country}, ${dest.continent}` }),
+      el('p', { className: 'muted', textContent: [dest.country, dest.continent].filter(Boolean).join(', ') }),
       el('p', { textContent: dest.description }),
       el('div', { className: 'actions' }, likeButton, more)));
   card.figure = figure;
@@ -57,7 +59,10 @@ function buildCard(dest) {
 async function loadCardPhoto(dest, card) {
   try {
     const [photo] = await photosFor(dest.id);
-    if (!photo) return;
+    if (!photo) {
+      card.figure.append(el('figcaption', { textContent: 'No photo found' }));
+      return;
+    }
     card.figure.append(
       el('img', { src: photo.src, alt: photo.alt, loading: 'lazy' }),
       el('figcaption', {}, el('a', { href: photo.link, target: '_blank', rel: 'noopener', textContent: `${photo.photographer} / Pexels` })));
@@ -65,17 +70,22 @@ async function loadCardPhoto(dest, card) {
 }
 
 function renderLikes() {
-  for (const [id, card] of cards) {
+  for (const [id, card] of [...cards, ...resultCards]) {
     const on = liked.has(id);
     card.likeButton.setAttribute('aria-pressed', on);
     card.likeButton.textContent = `${on ? '♥' : '♡'} ${state.likes[id] || 0}`;
     card.likeButton.setAttribute('aria-label', `${on ? 'Unlike' : 'Like'}, ${state.likes[id] || 0} likes`);
   }
 
-  const top = state.destinations
-    .filter((d) => state.likes[d.id] > 0)
-    .sort((a, b) => state.likes[b.id] - state.likes[a.id])
-    .slice(0, 8);
+  const names = new Map(state.destinations.map((d) => [d.id, d.name]));
+  for (const [id, place] of Object.entries(state.likes._places || {})) {
+    names.set(id, [place.name, place.country].filter((v, i, all) => v && all.indexOf(v) === i).join(', '));
+  }
+  const top = [...names.keys()]
+    .filter((id) => state.likes[id] > 0)
+    .sort((a, b) => state.likes[b] - state.likes[a])
+    .slice(0, 8)
+    .map((id) => ({ id, name: names.get(id) }));
   $('#likes-note').textContent = top.length ? '' : 'No likes yet. Be the first.';
   if (!window.Chart) return;
   const data = {
@@ -154,7 +164,8 @@ function showMap(dest) {
     marker = L.circleMarker([0, 0], { radius: 9, color: '#e76f51', fillOpacity: 0.8 }).addTo(map);
   }
   map.invalidateSize();
-  map.setView([dest.lat, dest.lon], 9);
+  const zoom = { Country: 5, Region: 7, County: 8 }[dest.category] || 9;
+  map.setView([dest.lat, dest.lon], zoom);
   marker.setLatLng([dest.lat, dest.lon]).bindTooltip(dest.name);
 }
 
@@ -164,7 +175,7 @@ async function showTerrain(dest) {
   terrainChart = null;
   note.textContent = 'Loading elevation…';
   try {
-    const { widthKm, elevations } = await getJSON(`/api/elevation?id=${dest.id}`);
+    const { widthKm, elevations } = await getJSON(`/api/elevation?id=${encodeURIComponent(dest.id)}`);
     if (openId !== dest.id || !window.Chart) return;
     const known = elevations.filter((v) => v !== null).map(Math.round);
     note.textContent = `From ${Math.min(...known)} m to ${Math.max(...known)} m above sea level across ${widthKm.toFixed(1)} km.`;
@@ -189,15 +200,17 @@ async function showTerrain(dest) {
 async function openDetails(dest) {
   openId = dest.id;
   $('#d-title').textContent = dest.name;
-  $('#d-address').textContent = `${dest.country} (${dest.lat.toFixed(3)}, ${dest.lon.toFixed(3)})`;
+  $('#d-address').textContent = `${dest.country || dest.name} (${dest.lat.toFixed(3)}, ${dest.lon.toFixed(3)})`;
   $('#d-description').textContent = dest.description;
-  $('#d-best').textContent = dest.bestTime;
+  $('#d-best').textContent = dest.bestTime || '';
+  $('#d-best-row').hidden = !dest.bestTime;
   $('#d-gallery').replaceChildren();
   $('#details').showModal();
   showMap(dest);
   showTerrain(dest);
 
-  getJSON(`/api/place?id=${dest.id}`).then((place) => {
+  // Only featured places need an address lookup; search results already carry theirs.
+  if (cards.has(dest.id)) getJSON(`/api/place?id=${dest.id}`).then((place) => {
     if (openId === dest.id) $('#d-address').textContent = `${place.address} (${place.lat.toFixed(3)}, ${place.lon.toFixed(3)})`;
   }).catch(() => {});
 
@@ -207,6 +220,49 @@ async function openDetails(dest) {
       el('a', { href: p.link, target: '_blank', rel: 'noopener', title: `Photo by ${p.photographer} on Pexels` },
         el('img', { src: p.src, alt: p.alt }))));
   }).catch(() => {});
+}
+
+function clearResults() {
+  searchNumber++;
+  resultCards.clear();
+  $('#result-cards').replaceChildren();
+  $('#results').hidden = true;
+}
+
+// Featured destinations keep their own card (and likes) when a search finds them.
+function featuredMatch(place) {
+  return state.destinations.find((d) =>
+    d.name.toLowerCase() === place.name.toLowerCase() && d.country === place.country);
+}
+
+async function searchWorld(event) {
+  event.preventDefault();
+  const query = $('#search').value.trim();
+  if (query.length < 2) return;
+  clearResults();
+  const mine = searchNumber;
+  state.query = '';
+  applyFilters();
+  $('#results').hidden = false;
+  $('#results-title').textContent = `Results for “${query}”`;
+  $('#results-note').textContent = 'Searching…';
+  try {
+    const { places } = await getJSON(`/api/search?q=${encodeURIComponent(query)}`);
+    if (mine !== searchNumber) return; // a newer search has started
+    for (const place of places) {
+      const dest = featuredMatch(place) || place;
+      if (resultCards.has(dest.id)) continue;
+      const card = buildCard(dest);
+      resultCards.set(dest.id, card);
+      $('#result-cards').append(card);
+      loadCardPhoto(dest, card);
+    }
+    $('#results-note').textContent = resultCards.size ? '' : 'No places found. Check the spelling and try again.';
+    renderLikes();
+    $('#results').scrollIntoView({ behavior: 'smooth' });
+  } catch {
+    if (mine === searchNumber) $('#results-note').textContent = 'Search is unavailable right now. Please try again.';
+  }
 }
 
 async function init() {
@@ -224,7 +280,18 @@ async function init() {
   }
   buildFilters();
   renderLikes();
-  $('#search').addEventListener('input', (e) => { state.query = e.target.value; applyFilters(); });
+  $('#search').addEventListener('input', (e) => {
+    state.query = e.target.value;
+    applyFilters();
+    if (!e.target.value) clearResults();
+  });
+  $('#search-form').addEventListener('submit', searchWorld);
+  $('#clear').addEventListener('click', () => {
+    $('#search').value = '';
+    state.query = '';
+    applyFilters();
+    clearResults();
+  });
   $('.close').addEventListener('click', () => $('#details').close());
   $('#details').addEventListener('close', () => { openId = null; });
   try {

@@ -16,12 +16,25 @@
 
   <main>
     <section class="controls" aria-label="Filter destinations">
-      <input id="search" type="search" placeholder="Search by name or country" aria-label="Search destinations">
+      <form id="search-form" role="search">
+        <input id="search" type="search" placeholder="Search any place in the world" aria-label="Search destinations" minlength="2" maxlength="80">
+        <button type="submit">Search</button>
+      </form>
       <div id="filters" class="filters"></div>
     </section>
 
+    <section id="results" hidden>
+      <div class="results-head">
+        <h2 id="results-title"></h2>
+        <button id="clear" type="button">Clear search</button>
+      </div>
+      <p id="results-note" class="muted" aria-live="polite"></p>
+      <div id="result-cards" class="cards"></div>
+    </section>
+
+    <h2>Featured destinations</h2>
     <section id="cards" class="cards" aria-live="polite"></section>
-    <p id="empty" hidden>No destinations match your search.</p>
+    <p id="empty" hidden>No featured destinations match. Press Search to look worldwide.</p>
 
     <section class="panel">
       <h2>Most liked destinations</h2>
@@ -36,7 +49,7 @@
     <p id="d-address" class="muted"></p>
     <div id="d-gallery" class="gallery"></div>
     <p id="d-description"></p>
-    <p><strong>Best time to visit:</strong> <span id="d-best"></span></p>
+    <p id="d-best-row"><strong>Best time to visit:</strong> <span id="d-best"></span></p>
     <div id="map" class="map"></div>
     <h3>Terrain, west to east</h3>
     <p id="d-terrain" class="muted"></p>

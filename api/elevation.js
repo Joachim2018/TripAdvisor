@@ -1,15 +1,16 @@
-const { findDestination, cache, fail } = require('./_lib/common');
+const { cache, fail } = require('./_lib/common');
+const { resolve } = require('./_lib/places');
 const { middleRow, sample } = require('./_lib/grid');
 
 const HALF = 0.05; // degrees, roughly 5.5 km north-south
 
 module.exports = async (req, res) => {
-  const dest = findDestination(req);
-  if (!dest) return fail(res, 404, 'Unknown destination');
   const key = process.env.OPENTOPOGRAPHY_API_KEY;
   if (!key) return fail(res, 500, 'OPENTOPOGRAPHY_API_KEY is not set');
 
   try {
+    const dest = await resolve(String(req.query.id || ''));
+    if (!dest) return fail(res, 404, 'Unknown destination');
     const url = 'https://portal.opentopography.org/API/globaldem?' + new URLSearchParams({
       demtype: 'SRTMGL3',
       south: (dest.lat - HALF).toFixed(4),

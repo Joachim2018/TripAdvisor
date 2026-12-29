@@ -18,3 +18,14 @@ test('sampling keeps both ends', () => {
 test('destination ids are unique', () => {
   assert.strictEqual(new Set(destinations.map((d) => d.id)).size, destinations.length);
 });
+
+const { toDestination } = require('../api/_lib/places');
+
+test('turns a MapTiler feature into a destination', () => {
+  const d = toDestination({ id: 'municipality.1', text: 'Nairobi', place_name: 'Nairobi, Kenya', center: [36.8, -1.3], context: [{ id: 'country.2', text: 'Kenya' }] });
+  assert.deepStrictEqual([d.country, d.category, d.lat, d.photoQuery], ['Kenya', 'City or town', -1.3, 'Nairobi Kenya']);
+});
+
+test('a country is its own country', () => {
+  assert.strictEqual(toDestination({ id: 'country.2', text: 'Kenya', center: [37, 0] }).photoQuery, 'Kenya');
+});

@@ -15,10 +15,18 @@ async function read() {
 
 // Read-modify-write on one JSON file. ifMatch rejects the write if someone else
 // saved in between, and we retry, so concurrent likes aren't lost.
-async function change(id, delta, attempts = 5) {
+async function change(id, delta, place, attempts = 5) {
   for (let i = 0; i < attempts; i++) {
     const { likes, etag } = await read();
     likes[id] = Math.max(0, (likes[id] || 0) + delta);
+    if (place) {
+      likes._places = likes._places || {};
+      likes._places[id] = place;
+      if (!likes[id]) {
+        delete likes[id];
+        delete likes._places[id];
+      }
+    }
     try {
       await put(PATH, JSON.stringify(likes), {
         access: 'private',
